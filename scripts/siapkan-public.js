@@ -70,9 +70,19 @@ fs.copyFileSync(sumber, tujuan);
 const kb = Math.round(fs.statSync(tujuan).size / 1024);
 console.log(`wadahqris.html → public/index.html (${kb} KB)`);
 
+/* Gambar pratinjau link (og:image). Dirujuk dari <meta property="og:image">
+   sebagai https://wadahqris.id/og-image.png, jadi harus ikut ter-deploy. */
+const og = path.join(root, "og-image.png");
+if (fs.existsSync(og)) {
+  fs.copyFileSync(og, path.join(path.dirname(tujuan), "og-image.png"));
+  console.log("og-image.png → public/og-image.png");
+} else {
+  console.warn("Catatan: og-image.png tidak ada — pratinjau link tampil tanpa gambar.");
+}
+
 /* Sisa file dari deploy lama tetap ikut terunggah dan bisa diakses lewat
    URL-nya. Bukan error, tapi pantas diingatkan sekali. */
-const lain = fs.readdirSync(path.dirname(tujuan)).filter(f => f !== "index.html");
+const lain = fs.readdirSync(path.dirname(tujuan)).filter(f => f !== "index.html" && f !== "og-image.png");
 if (lain.length) {
   console.warn("Catatan: public/ juga berisi " + lain.join(", ") +
     " — file ini ikut ter-deploy. Hapus kalau tidak dipakai.");
