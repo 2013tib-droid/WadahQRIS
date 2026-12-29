@@ -181,12 +181,12 @@ main{padding:0 16px 16px;max-width:1000px;margin-inline:auto}
 .field{margin-bottom:16px}
 label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:7px}
 label .opt{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;background:var(--line-soft);padding:3px 9px;border-radius:999px;line-height:1}
-input[type=text],input[type=tel],textarea,select.inp{
+input[type=text],input[type=tel],input[type=password],textarea,select.inp{
   width:100%;min-height:52px;padding:14px 15px;border:1.5px solid transparent;
   border-radius:14px;background-color:var(--line-soft);font-size:16px;
   transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
 }
-input[type=text]::placeholder,input[type=tel]::placeholder,textarea::placeholder{color:#A8A695}
+input[type=text]::placeholder,input[type=tel]::placeholder,input[type=password]::placeholder,textarea::placeholder{color:#A8A695}
 select.inp{appearance:none;padding-right:40px;
   background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E6C61' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
@@ -228,6 +228,16 @@ input:focus,textarea:focus,select:focus{outline:none;background-color:var(--card
 /* Detail */
 .cat-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:700;margin-bottom:12px;background:var(--cbg);color:var(--cfg)}
 .cat-badge svg{width:13px;height:13px;display:block}
+/* Baris lencana detail: kategori + tanda sudah dicek pengurus */
+.d-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.d-badges .cat-badge{margin-bottom:0}
+.chk-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--green-soft);color:var(--green-ink);border:1px solid #C9DCCF}
+.chk-badge svg{width:13px;height:13px;display:block;flex:none}
+/* Laporkan: sengaja tenang (bukan tombol utama), tapi tetap target sentuh 44px */
+.report-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:18px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:13.5px;font-weight:600}
+.report-btn:hover{border-color:#CFC6B2;color:var(--ink)}
+.report-btn svg{width:16px;height:16px;flex:none}
+.report-note{font-size:12px;color:var(--muted);text-align:center;margin:6px 0 0}
 .qris-frame{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
 .qris-frame img{width:100%;display:block;border-radius:8px}
 .qris-frame.loading{display:flex;align-items:center;justify-content:center;min-height:220px}
@@ -1056,7 +1066,10 @@ function detailBody(i){
       <button onclick="bagikan('${i.id}')">↗️ Bagikan</button>
     </div>`;
   return `
-    <div class="cat-badge" style="--cbg:${c.bg};--cfg:${c.c}">${c.i}${c.t}</div>
+    <div class="d-badges">
+      <div class="cat-badge" style="--cbg:${c.bg};--cfg:${c.c}">${c.i}${c.t}</div>
+      ${i.status==="approved"?`<span class="chk-badge" title="Pengurus sudah memeriksa QRIS ini sebelum ditayangkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sudah dicek pengurus</span>`:""}
+    </div>
     ${loc.length ? `<p class="d-loc">📍 ${loc.map(esc).join(" · ")}</p>` : `<p class="d-loc none">📍 ${NOLOC_LABEL}</p>`}
     ${frame}
     <div class="verify" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><div><b>${esc(i.name||"QRIS")}</b>Cocokkan nama penerima di aplikasi pembayaran sebelum melanjutkan.</div></div>
@@ -1072,8 +1085,15 @@ function detailBody(i){
     </dl>
     ${contactBlock(i)}
     ${isAdmin?`<button class="btn ghost" style="margin-top:16px" onclick="editEntry('${i.id}')">✏️ Perbaiki data</button>`:""}
-    ${supportBlock(i)}`;
+    ${supportBlock(i)}
+    ${i.status==="approved"?`<button type="button" class="report-btn" onclick="laporkan('${i.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>Laporkan QRIS ini</button><p class="report-note">Nama tidak cocok, QRIS tidak aktif, atau mencurigakan? Kabari pengurus lewat WhatsApp.</p>`:""}`;
 }
+/* Laporkan QRIS: buka WA pengurus dengan pesan berisi nama & id entri,
+   supaya pengurus langsung tahu entri mana yang dimaksud. */
+window.laporkan = id => {
+  const i=items.find(x=>x.id===id); if(!i) return;
+  hubungiWA(`Halo WadahQRIS, saya ingin melaporkan QRIS "${i.name||""}" (ID: ${i.id}).\nAlasannya: `);
+};
 window.detail = id => {
   const i=items.find(x=>x.id===id); if(!i) return;
   openDetailId=id;
