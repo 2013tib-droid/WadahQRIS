@@ -124,7 +124,7 @@ header{position:sticky;top:0;z-index:40;background:rgba(247,243,234,.94);backdro
 .search::-webkit-search-cancel-button,.search::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
 .search-clr:hover,.search-clr:active{background:var(--line-soft)}
 
-main{padding:0 16px 16px;max-width:1000px;margin-inline:auto}
+main{padding:0 16px 16px;max-width:1032px;margin-inline:auto} /* 1000 + padding, sejajar .hwrap di bar atas */
 #adminPanel:not(:empty){padding-top:16px}
 .count{font-size:14px;font-weight:600;color:var(--sub);margin:0 0 12px}
 
@@ -173,6 +173,11 @@ main{padding:0 16px 16px;max-width:1000px;margin-inline:auto}
 .skel{background:var(--card);border:1px solid var(--line);border-radius:14px;height:80px;
   background-image:linear-gradient(100deg,#FFF 30%,#F4F2EC 50%,#FFF 70%);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
+/* Isi kerangka: kotak ikon + dua garis, supaya terbaca "sedang memuat", bukan kotak kosong */
+.skel{position:relative}
+.skel::before{content:"";position:absolute;left:16px;top:15px;width:48px;height:48px;border-radius:12px;background:#EFEBE1}
+.skel::after{content:"";position:absolute;left:78px;top:24px;width:min(55%,260px);height:32px;
+  background:linear-gradient(#EFEBE1,#EFEBE1) 0 0/100% 13px no-repeat,linear-gradient(#F3F0E8,#F3F0E8) 0 21px/62% 11px no-repeat}
 
 
 /* Sheet */
@@ -192,6 +197,9 @@ main{padding:0 16px 16px;max-width:1000px;margin-inline:auto}
 .x{width:36px;height:36px;border-radius:999px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);flex:none}
 .sheet-body{padding:18px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sheet-foot{padding:12px 18px calc(16px + var(--safe-b));border-top:1px solid var(--line);background:var(--paper);flex:none}
+.next-hint{font-size:12.5px;color:var(--sub);text-align:center;margin:0 0 8px}
+/* Form titipkan: tinggi lembar tidak melompat-lompat antar langkah */
+#upSheet .sheet-body{min-height:min(440px,62dvh)}
 
 /* Steps */
 .steps{display:flex;gap:6px;margin-bottom:18px}
@@ -285,6 +293,7 @@ input:focus,textarea:focus,select:focus{outline:none;background-color:var(--card
   border:1px solid var(--line);background:var(--card);
 }
 .qris-acts button:active{transform:scale(.98)}
+.qris-acts .bi{width:18px;height:18px;flex:none}
 .qris-acts .dl{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .meta{border-top:1px solid var(--line);margin:0}
 .meta div{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -373,8 +382,8 @@ input:focus,textarea:focus,select:focus{outline:none;background-color:var(--card
 .st-chip .k{font-size:10.5px;font-weight:600;margin-top:2px;white-space:nowrap}
 .st-sec{margin-top:24px}
 .st-t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
-.st-row{display:grid;grid-template-columns:118px 1fr 26px;align-items:center;gap:9px;margin-top:8px}
-.st-row .l{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-row{display:grid;grid-template-columns:minmax(0,140px) 1fr 26px;align-items:center;gap:9px;margin-top:8px}
+.st-row .l{font-size:12.5px;line-height:1.25;overflow-wrap:anywhere}
 .st-row .track{height:12px;background:var(--line-soft);border-radius:6px;overflow:hidden}
 .st-row .fill{height:100%;background:#1E8552;border-radius:6px}
 .st-row .n{font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
@@ -523,10 +532,11 @@ input:focus,textarea:focus,select:focus{outline:none;background-color:var(--card
       <div class="thumbs" id="thumbs"></div>
       <button class="drop sm" id="drop2"><span class="ic">🖼️</span><b id="drop2Lbl">Tambah foto pendukung</b><span id="drop2Sub">Opsional · maks. 5 foto</span></button>
       <input type="file" id="file2" accept="image/*" multiple hidden>
-      <div class="note"><span>⏳</span><div><b>Ditinjau dulu sebelum tayang</b>QRIS yang kamu titipkan dicek admin dulu. Menjaga wadah ini bersih adalah tanggung jawab bersama.</div></div>
+      <div class="note"><span>⏳</span><div><b>Ditinjau dulu sebelum tayang</b>QRIS yang kamu titipkan dicek pengurus dulu. Menjaga wadah ini bersih adalah tanggung jawab bersama.</div></div>
     </div>
   </div>
   <div class="sheet-foot">
+    <p class="next-hint" id="nextHint" aria-live="polite" hidden></p>
     <div class="row">
       <button class="btn ghost" id="back" hidden>Kembali</button>
       <button class="btn primary" id="next" disabled>Lanjut</button>
@@ -544,7 +554,7 @@ input:focus,textarea:focus,select:focus{outline:none;background-color:var(--card
 <!-- Login admin -->
 <div class="sheet" id="pSheet" role="dialog" aria-modal="true" aria-labelledby="pTitle">
   <div class="grip"></div>
-  <div class="sheet-head"><h2 id="pTitle">Masuk sebagai admin</h2><button class="x" data-close aria-label="Tutup">✕</button></div>
+  <div class="sheet-head"><h2 id="pTitle">Masuk sebagai pengurus</h2><button class="x" data-close aria-label="Tutup">✕</button></div>
   <div class="sheet-body">
     <p class="step-help">Hanya pengurus wadah yang punya akun. Tidak ada pendaftaran umum.</p>
     <div class="field">
@@ -1102,8 +1112,8 @@ function detailBody(i){
   const acts = loading ? "" : `
     <div class="scan-hint"><span class="hint-touch">📱 Unduh, lalu pilih gambar ini dari galeri di aplikasi pembayaranmu</span><span class="hint-desk">📱 Pindai layar ini dengan HP, atau unduh gambarnya</span></div>
     <div class="qris-acts">
-      <button class="dl" onclick="unduh('${i.id}')">⬇️ Unduh QRIS</button>
-      <button onclick="bagikan('${i.id}')">↗️ Bagikan</button>
+      <button class="dl" onclick="unduh('${i.id}')"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Unduh QRIS</button>
+      <button onclick="bagikan('${i.id}')"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Bagikan</button>
     </div>`;
   return `
     <div class="d-badges">
@@ -1115,7 +1125,6 @@ function detailBody(i){
     <div class="verify" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><div><b>${esc(i.name||"QRIS")}</b>Cocokkan nama penerima di aplikasi pembayaran sebelum melanjutkan.</div></div>
     ${acts}
     <dl class="meta">
-      <div><dt>Kategori</dt><dd>${c.t}</dd></div>
       ${loc.length
         ? `<div><dt>Kota</dt><dd>${esc(cityLabel(i.city))}</dd></div>${i.district?`<div><dt>Kecamatan</dt><dd>${esc(i.district)}</dd></div>`:""}`
         : `<div><dt>Lokasi</dt><dd>${NOLOC_LABEL}</dd></div>`}
@@ -1266,6 +1275,12 @@ function paint(){
   const ok3 = !!img;
   nx.disabled = (step===1&&!ok1)||(step===2&&!ok2)||(step===3&&!ok3);
   nx.innerHTML = step===4 ? "Amanahkan ke wadah" : "Lanjut";
+  /* Jelaskan kenapa tombol Lanjut belum bisa ditekan */
+  const hint = !nx.disabled ? ""
+    : step===1 ? ($("fName").value.trim().length<2 ? "Isi nama dulu, minimal 2 huruf" : "Pilih kategori dulu")
+    : step===2 ? "Pilih kota atau kabupaten dulu"
+    : step===3 ? "Tambahkan foto kode QRIS dulu" : "";
+  const h=$("nextHint"); h.textContent=hint; h.hidden=!hint;
 }
 $("back").onclick=()=>{step--;paint()};
 $("next").onclick=()=>{ if(step<4){step++;paint()} else submit() };
@@ -1360,7 +1375,7 @@ async function submit(){
       await batch.commit();
     }
     else { items.unshift({...meta,...media,photos:[...photos],id:"local-"+Date.now()}); fillFilters(); tabs(); render() }
-    hide(); toast("Terima kasih. Menunggu ditinjau admin.","ok");
+    hide(); toast("Terima kasih. Menunggu ditinjau pengurus.","ok");
   }catch(err){
     console.error(err);
     toast(err.code==="permission-denied" ? "Ditolak server. Periksa ukuran foto." : "Gagal mengirim. Coba lagi.","err");
